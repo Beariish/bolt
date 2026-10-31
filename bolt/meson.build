@@ -30,7 +30,11 @@ boltstd_sources = [
   'boltstd/boltstd_regex.c',
 ]
 
-libbolt = library('bolt', bolt_sources, install: true)
+libbolt = library('bolt',
+  bolt_sources,
+  install: true,
+  dependencies: [libm],
+)
 
 bolt = declare_dependency(
   link_with: libbolt,

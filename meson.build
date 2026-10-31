@@ -16,5 +16,8 @@ if build_shared and target_machine.system() == 'Windows'
   add_project_arguments('-DBOLT_EXPORT_SHARED', language: 'c')
 endif
 
+cc = meson.get_compiler('c')
+libm = cc.find_library('m', required: true)
+
 subdir('bolt')
 subdir('bolt-cli')
