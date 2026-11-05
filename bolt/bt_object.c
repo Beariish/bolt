@@ -89,6 +89,12 @@ int32_t bt_to_string_inplace(bt_Context* ctx, char* buffer, uint32_t size, bt_Va
                     bt_push(ctx->current_thread, format_fn);
                     bt_push(ctx->current_thread, value);
                     bt_call(ctx->current_thread, 1);
+
+                    // https://github.com/Beariish/bolt/issues/83
+                    if (BT_OBJECT_GET_TYPE(BT_AS_OBJECT(format_fn)) == BT_OBJECT_TYPE_NATIVE_FN) {
+                        bt_pop(ctx->current_thread);
+                    }
+
                     bt_String* result = (bt_String*)BT_AS_OBJECT(bt_pop(ctx->current_thread));
                     memcpy(buffer, BT_STRING_STR(result), result->len);
                     len = result->len;
