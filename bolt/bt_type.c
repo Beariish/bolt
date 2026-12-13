@@ -898,7 +898,9 @@ bt_Value bt_transmute_type(bt_Value value, bt_Type* type)
 				bt_Value val = bt_table_get(src, pair->key);
 
 				if (val == BT_VALUE_NULL && bt_type_is_optional((bt_Type*)BT_AS_OBJECT(pair->value)) == BT_FALSE) {
-					bt_runtime_error(type->ctx->current_thread, "Missing field in table type!", NULL);
+					bt_runtime_error(type->ctx->current_thread,
+					        BT_VALUE_CSTRING(type->ctx, "Missing field in table type!"),
+					        NULL);
 				}
 
 				bt_table_set(type->ctx, dst, pair->key, val);

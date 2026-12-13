@@ -173,7 +173,9 @@ static uint32_t emit(FunctionContext* ctx, bt_OpCode code)
 
 static void compile_error(bt_Compiler* compiler, const char* message, uint16_t line, uint16_t col)
 {
-    compiler->context->on_error(BT_ERROR_COMPILE, compiler->input->tokenizer->source_name, message, line, col);
+    compiler->context->on_error(compiler->context, BT_ERROR_COMPILE,
+            compiler->input->tokenizer->source_name,
+            BT_VALUE_CSTRING(compiler->context, message), line, col);
     compiler->has_errored = BT_TRUE;
 }
 

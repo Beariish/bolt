@@ -108,7 +108,8 @@ static void tokenizer_error(bt_Tokenizer* tok, int16_t line, int16_t col, const 
 	buffer[len < sizeof(buffer) ? len : sizeof(buffer) - 1] = '\0';
 
 	tok->has_errored = BT_TRUE;
-	tok->context->on_error(BT_ERROR_PARSE, tok->source_name, buffer, line, col);
+	tok->context->on_error(tok->context, BT_ERROR_PARSE, tok->source_name,
+	        BT_VALUE_CSTRING(tok->context, buffer), line, col);
 }
 
 static void tokenizer_error_unrecognized(bt_Tokenizer* tok, char got, int16_t line, int16_t col)

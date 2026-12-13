@@ -46,7 +46,8 @@ bt_Parser bt_open_parser(bt_Tokenizer* tkn)
 
 static void parse_error(bt_Parser* parse, const char* message, uint16_t line, uint16_t col)
 {
-    parse->context->on_error(BT_ERROR_PARSE, parse->tokenizer->source_name, message, line, col);
+    parse->context->on_error(parse->context, BT_ERROR_PARSE, parse->tokenizer->source_name,
+            BT_VALUE_CSTRING(parse->context, message), line, col);
     parse->has_errored = BT_TRUE;
 }
 

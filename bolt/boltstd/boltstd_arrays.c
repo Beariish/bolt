@@ -240,8 +240,16 @@ static void bt_arr_slice(bt_Context* ctx, bt_Thread* thread)
 	uint32_t start = (uint32_t)bt_get_number(bt_arg(thread, 1));
 	uint32_t length = (uint32_t)bt_get_number(bt_arg(thread, 2));
 
-	if (start < 0 || start >= arr->length) bt_runtime_error(thread, "Slice start index outside of array bounds", NULL);
-	if (start + length > arr->length) bt_runtime_error(thread, "Slice extends past end of array", NULL);
+	if (start < 0 || start >= arr->length) {
+	    bt_runtime_error(thread,
+	            BT_VALUE_CSTRING(ctx, "Slice start index outside of array bounds"),
+	            NULL);
+    }
+	if (start + length > arr->length) {
+	    bt_runtime_error(thread,
+	            BT_VALUE_CSTRING(ctx, "Slice extends past end of array"),
+	            NULL);
+    }
 
 	bt_Array* result = bt_make_array(ctx, (uint16_t)length);
 	bt_push_root(ctx, (bt_Object*)result);
@@ -330,7 +338,7 @@ static void bt_arr_sort(bt_Context* ctx, bt_Thread* thread)
 	}
 	else {
 		if (sort_context.in_use == BT_TRUE) {
-			bt_runtime_error(thread, "Cannot nest sorts!", NULL);
+			bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "Cannot nest sorts!"), NULL);
 		}
 
 		sort_context.in_use = BT_TRUE;
