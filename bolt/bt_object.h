@@ -89,6 +89,7 @@ typedef struct bt_TablePair {
 typedef struct bt_Table {
 	bt_Object obj;
 	struct bt_Table* prototype;
+	struct bt_Type* tableshape;
 	uint32_t length, capacity;
 	uint16_t is_inline, inline_capacity;
 	union {
