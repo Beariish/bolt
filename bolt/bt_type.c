@@ -747,6 +747,25 @@ bt_Value bt_value_cast(bt_Value value, bt_Type* type)
 	return BT_VALUE_NULL;
 }
 
+bt_bool bt_is_subtype(bt_Type* sample, bt_Type* base)
+{
+    sample = bt_type_dealias(sample);
+    base = bt_type_dealias(base);
+
+    if (sample->category != BT_TYPE_CATEGORY_TABLESHAPE || base->category != BT_TYPE_CATEGORY_TABLESHAPE) {
+        return BT_FALSE;
+    }
+
+    while (sample) {
+        sample = sample->as.table_shape.parent;
+        if (sample == base) {
+            return BT_TRUE;
+        }
+    }
+
+    return BT_FALSE;
+}
+
 bt_bool bt_is_type(bt_Value value, bt_Type* type)
 {
 	type = bt_type_dealias(type);
@@ -802,6 +821,7 @@ bt_bool bt_is_type(bt_Value value, bt_Type* type)
 		if (BT_OBJECT_GET_TYPE(as_obj) != BT_OBJECT_TYPE_TABLE) return BT_FALSE;
 
 		bt_Table* as_tbl = (bt_Table*)as_obj;
+		if (as_tbl->tableshape && bt_is_subtype(as_tbl->tableshape, type)) return BT_TRUE;
 
 		if (as_tbl->prototype != type->prototype_values) return BT_FALSE;
 		if (as_tbl->prototype != 0 && as_tbl->prototype == type->prototype_values) return BT_TRUE;
