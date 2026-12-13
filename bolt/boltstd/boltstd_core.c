@@ -157,7 +157,7 @@ static void bt_protect(bt_Context* ctx, bt_Thread* thread)
 		bt_Table* result = bt_make_table(ctx, 1);
 		result->prototype = bt_type_get_proto(ctx, error_type);
 
-		bt_table_set(ctx, result, BT_VALUE_CSTRING(ctx, bt_error_what_key_name), BT_VALUE_OBJECT(new_thread->last_error));
+		bt_table_set(ctx, result, BT_VALUE_CSTRING(ctx, bt_error_what_key_name), new_thread->last_error);
 
 		bt_return(thread, BT_VALUE_OBJECT(result));
 	}
