@@ -3,6 +3,7 @@
 #ifdef BT_DEBUG
 #include <assert.h>
 #endif 
+#include <assert.h>
 
 #include <memory.h>
 #include <string.h>
@@ -1024,6 +1025,7 @@ static void call(bt_Context* context, bt_Thread* thread, bt_Module* module, bt_O
 				memcpy((char*)obj2 + sizeof(bt_Object), 
 					((char*)((bt_Type*)obj)->as.table_shape.tmpl) + sizeof(bt_Object),
 					(sizeof(bt_Table) - sizeof(bt_Object)) + (sizeof(bt_TablePair) * (BT_GET_B(op))) - sizeof(bt_Value));
+				((bt_Table*)obj2)->tableshape = (bt_Type*)obj;
 				stack[BT_GET_A(op)] = BT_VALUE_OBJECT(obj2);
 			}
 			else stack[BT_GET_A(op)] = BT_VALUE_OBJECT(bt_make_table(context, BT_GET_IBC(op))); 

@@ -152,6 +152,8 @@ BOLT_API BT_NO_INLINE bt_bool bt_can_cast(bt_Value value, bt_Type* type);
 BOLT_API BT_NO_INLINE bt_Value bt_value_cast(bt_Value value, bt_Type* type);
 /** Returns whether `value` is of type `type` */
 BOLT_API bt_bool bt_is_type(bt_Value value, bt_Type* type);
+/** Returns whether `sample` is a tableshape extension of type `base` */
+BOLT_API bt_bool bt_is_subtype(bt_Type* sample, bt_Type* base);
 /** Attempt to create a new value of type `type` that is reasonable cast from `value`, returning NULL if not possible */
 BOLT_API bt_Value bt_transmute_type(bt_Value value, bt_Type* type);
 /** Returns whether types `a` and `b` are functionally equal */

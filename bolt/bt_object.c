@@ -276,6 +276,7 @@ bt_Table* bt_make_table_from_proto(bt_Context* ctx, bt_Type* prototype)
         }
     }
 
+    result->tableshape = prototype;
     return result;
 }
 
