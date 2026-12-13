@@ -71,7 +71,9 @@ bt_Value bt_default_value(bt_Context* ctx, bt_Type* type) {
 		return BT_VALUE_OBJECT(table);
 	}
 
-	bt_runtime_error(ctx->current_thread, "Failed to create default value from complex type", 0);
+	bt_runtime_error(ctx->current_thread,
+	        BT_VALUE_CSTRING(ctx, "Failed to create default value from complex type"),
+	        NULL);
 	return BT_VALUE_NULL;
 }
 

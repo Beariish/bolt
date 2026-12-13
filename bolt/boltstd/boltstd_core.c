@@ -97,8 +97,7 @@ static void bt_tonumber(bt_Context* ctx, bt_Thread* thread)
 
 static void bt_throw(bt_Context* ctx, bt_Thread* thread)
 {
-	bt_String* message = bt_to_string(ctx, bt_arg(thread, 0));
-	bt_runtime_error(thread, BT_STRING_STR(message), NULL);
+	bt_runtime_error(thread, bt_arg(thread, 0), NULL);
 }
 
 static void bt_error(bt_Context* ctx, bt_Thread* thread)
@@ -220,7 +219,7 @@ static void bt_assert(bt_Context* ctx, bt_Thread* thread)
 			error_message = bt_string_concat(ctx, new_error, error_message);
 		}
 
-		bt_runtime_error(thread, BT_STRING_STR(error_message), NULL);
+		bt_runtime_error(thread, BT_VALUE_OBJECT(error_message), NULL);
 	}
 	else {
 		bt_return(thread, result);

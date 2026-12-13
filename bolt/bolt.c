@@ -101,7 +101,9 @@ void bt_open(bt_Context** context, bt_Handlers* handlers)
 #ifdef BOLT_ALLOW_PRINTF
 #include <stdio.h>
 
-static void bt_error(bt_ErrorType type, const char* module, const char* message, uint16_t line, uint16_t col) {
+static void bt_error(bt_Context* ctx, bt_ErrorType type, const char* module, bt_Value error, uint16_t line, uint16_t col) {
+    bt_String *as_str = bt_to_string(ctx, error);
+    const char *message = BT_STRING_STR(as_str);
 	switch (type)
 	{
 	case BT_ERROR_PARSE: {
@@ -279,7 +281,9 @@ bt_Module* bt_compile_module(bt_Context* context, const char* source, const char
 void bt_push_root(bt_Context* ctx, bt_Object* root)
 {
 	if (ctx->troot_top >= BT_TEMPROOTS_SIZE) {
-		bt_runtime_error(ctx->current_thread, "Temp root stack overflow!", NULL);
+		bt_runtime_error(ctx->current_thread,
+		        BT_VALUE_CSTRING(ctx, "Temp root stack overflow!"),
+		        NULL);
 	}
 
 	ctx->troots[ctx->troot_top++] = root;
@@ -288,7 +292,9 @@ void bt_push_root(bt_Context* ctx, bt_Object* root)
 void bt_pop_root(bt_Context* ctx)
 {
 	if (ctx->troot_top <= 0) {
-		bt_runtime_error(ctx->current_thread, "Temp root stack underflow!", NULL);
+		bt_runtime_error(ctx->current_thread,
+		        BT_VALUE_CSTRING(ctx, "Temp root stack underflow!"),
+		        NULL);
 	}
 
 	ctx->troots[--ctx->troot_top] = 0;
@@ -413,7 +419,11 @@ bt_Module* bt_find_module(bt_Context* context, bt_Value name, bt_bool suppress_e
 			path_len = sprintf(path_buf, pathspec->spec, BT_STRING_STR(to_load));
 	
 			if (path_len >= BT_MODULE_PATH_SIZE) {
-				if (!suppress_errors) bt_runtime_error(context->current_thread, "Path buffer overrun when loading module!", NULL);
+				if (!suppress_errors) {
+				    bt_runtime_error(context->current_thread,
+				            BT_VALUE_CSTRING(context, "Path buffer overrun when loading module!"),
+				            NULL);
+                }
 				bt_pop_root(context);
 				return NULL;
 			}
@@ -426,7 +436,11 @@ bt_Module* bt_find_module(bt_Context* context, bt_Value name, bt_bool suppress_e
 		}
 
 		if (code == 0) {
-			if(context->current_thread && !suppress_errors) bt_runtime_error(context->current_thread, "Cannot find module file", NULL);
+			if(context->current_thread && !suppress_errors) {
+			    bt_runtime_error(context->current_thread,
+			            BT_VALUE_CSTRING(context, "Cannot find module file"),
+			            NULL);
+            }
 			bt_pop_root(context);
 			return NULL;
 		}
@@ -527,9 +541,9 @@ bt_bool bt_execute_with_args(bt_Context* context, bt_Thread* thread, bt_Callable
 	return BT_TRUE;
 }
 
-void bt_runtime_error(bt_Thread* thread, const char* message, bt_Op* ip)
+void bt_runtime_error(bt_Thread* thread, bt_Value error, bt_Op* ip)
 {
-	thread->last_error = bt_make_string(thread->context, message);
+	thread->last_error = error;
 	if (thread->should_report) {
 		if (ip != NULL) {
 			bt_Callable* callable = BT_STACKFRAME_GET_CALLABLE(thread->callstack[thread->depth - 1]);
@@ -547,10 +561,10 @@ void bt_runtime_error(bt_Thread* thread, const char* message, bt_Op* ip)
 			}
 
 			bt_Module* module = bt_get_owning_module(callable);
-			thread->context->on_error(BT_ERROR_RUNTIME, (module && module->path) ? BT_STRING_STR(module->path) : "", message, line, col);
+			thread->context->on_error(thread->context, BT_ERROR_RUNTIME, (module && module->path) ? BT_STRING_STR(module->path) : "", error, line, col);
 		}
 		else {
-			thread->context->on_error(BT_ERROR_RUNTIME, "<native>", message, 0, 0);
+			thread->context->on_error(thread->context, BT_ERROR_RUNTIME, "<native>", error, 0, 0);
 		}
 	}
 
@@ -630,7 +644,7 @@ void bt_call(bt_Thread* thread, uint8_t argc)
 
 		call(thread->context, thread, mod, mod->instructions.elements, mod->constants.elements, -1);
 	} break;
-	default: bt_runtime_error(thread, "Unsupported callable type.", NULL);
+	default: bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Unsupported callable type."), NULL);
 	}
 
 	thread->depth--;
@@ -765,7 +779,7 @@ if (BT_IS_OBJECT(lhs)) {																			 \
 	if (BT_OBJECT_GET_TYPE(obj) == BT_OBJECT_TYPE_TABLE) {											 \
 		bt_Table* tbl = (bt_Table*)obj;																 \
 		bt_Value add_fn = bt_table_get(tbl, BT_VALUE_OBJECT(thread->context->meta_names.name));		 \
-		if (add_fn == BT_VALUE_NULL) bt_runtime_error(thread, "Unable to find @" #name "metafunction!", ip);	 \
+		if (add_fn == BT_VALUE_NULL) bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Unable to find @" #name "metafunction!"), ip);	 \
 																									 \
 		bt_push(thread, add_fn);																	 \
 		bt_push(thread, lhs);																		 \
@@ -796,7 +810,7 @@ static BT_NO_INLINE void bt_add(bt_Thread* thread, bt_Value* __restrict result, 
 		}
 	}
 
-	bt_runtime_error(thread, "Unable to add values", ip);
+	bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Unable to add values"), ip);
 }
 
 static BT_FORCE_INLINE void bt_neg(bt_Thread* thread, bt_Value* __restrict result, bt_Value rhs, bt_Op* ip)
@@ -806,7 +820,7 @@ static BT_FORCE_INLINE void bt_neg(bt_Thread* thread, bt_Value* __restrict resul
 		return;
 	}
 
-	bt_runtime_error(thread, "Cannot negate non-number value!", ip);
+	bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Cannot negate non-number value!"), ip);
 }
 
 static BT_NO_INLINE void bt_sub(bt_Thread* thread, bt_Value* __restrict result, bt_Value lhs, bt_Value rhs, bt_Op* ip)
@@ -818,7 +832,7 @@ static BT_NO_INLINE void bt_sub(bt_Thread* thread, bt_Value* __restrict result, 
 
 	ARITH_MF(sub);
 
-	bt_runtime_error(thread, "Cannot subtract non-number value!", ip);
+	bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Cannot subtract non-number value!"), ip);
 }
 static BT_NO_INLINE void bt_mul(bt_Thread* thread, bt_Value* __restrict result, bt_Value lhs, bt_Value rhs, bt_Op* ip)
 {
@@ -829,7 +843,7 @@ static BT_NO_INLINE void bt_mul(bt_Thread* thread, bt_Value* __restrict result, 
 
 	ARITH_MF(mul);
 
-	bt_runtime_error(thread, "Cannot multiply non-number value!", ip);
+	bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Cannot multiply non-number value!"), ip);
 }
 
 static BT_NO_INLINE void bt_div(bt_Thread* thread, bt_Value* __restrict result, bt_Value lhs, bt_Value rhs, bt_Op* ip)
@@ -841,7 +855,7 @@ static BT_NO_INLINE void bt_div(bt_Thread* thread, bt_Value* __restrict result, 
 
 	ARITH_MF(div);
 
-	bt_runtime_error(thread, "Cannot divide non-number value!", ip);
+	bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Cannot divide non-number value!"), ip);
 }
 
 static BT_NO_INLINE void bt_lt(bt_Thread* thread, bt_Value* __restrict result, bt_Value lhs, bt_Value rhs, bt_Op* ip)
@@ -853,7 +867,7 @@ static BT_NO_INLINE void bt_lt(bt_Thread* thread, bt_Value* __restrict result, b
 
 	ARITH_MF(lt);
 	
-	bt_runtime_error(thread, "Cannot lt non-number value!", ip);
+	bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Cannot lt non-number value!"), ip);
 }
 
 static BT_NO_INLINE void bt_lte(bt_Thread* thread, bt_Value* __restrict result, bt_Value lhs, bt_Value rhs, bt_Op* ip)
@@ -865,21 +879,21 @@ static BT_NO_INLINE void bt_lte(bt_Thread* thread, bt_Value* __restrict result, 
 
 	ARITH_MF(lte);
 	
-	bt_runtime_error(thread, "Cannot lte non-number value!", ip);
+	bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Cannot lte non-number value!"), ip);
 }
 
 static BT_NO_INLINE void bt_mfeq(bt_Thread* thread, bt_Value* __restrict result, bt_Value lhs, bt_Value rhs, bt_Op* ip)
 {
 	ARITH_MF(eq);
 	
-	bt_runtime_error(thread, "Cannot eq non-number value!", ip);
+	bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Cannot eq non-number value!"), ip);
 }
 
 static BT_NO_INLINE void bt_mfneq(bt_Thread* thread, bt_Value* __restrict result, bt_Value lhs, bt_Value rhs, bt_Op* ip)
 {
 	ARITH_MF(neq);
 	
-	bt_runtime_error(thread, "Cannot neq non-number value!", ip);
+	bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Cannot neq non-number value!"), ip);
 }
 
 static void call(bt_Context* context, bt_Thread* thread, bt_Module* module, bt_Op* ip, bt_Value* constants, int8_t return_loc)
@@ -1053,7 +1067,7 @@ static void call(bt_Context* context, bt_Thread* thread, bt_Module* module, bt_O
 
 		CASE(LOAD_PROTO): stack[BT_GET_A(op)] = bt_table_get(((bt_Table*)BT_AS_OBJECT(stack[BT_GET_B(op)]))->prototype, constants[BT_GET_C(op)]); NEXT;
 
-		CASE(EXPECT):   stack[BT_GET_A(op)] = stack[BT_GET_B(op)]; if (stack[BT_GET_A(op)] == BT_VALUE_NULL) bt_runtime_error(thread, "Operator '!' failed - lhs was null!", ip); NEXT;
+		CASE(EXPECT):   stack[BT_GET_A(op)] = stack[BT_GET_B(op)]; if (stack[BT_GET_A(op)] == BT_VALUE_NULL) bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Operator '!' failed - lhs was null!"), ip); NEXT;
 		CASE(COALESCE): stack[BT_GET_A(op)] = stack[BT_GET_B(op)] == BT_VALUE_NULL ? stack[BT_GET_C(op)] : stack[BT_GET_B(op)]; NEXT;
 
 		CASE(TCHECK): stack[BT_GET_A(op)] = bt_is_type(stack[BT_GET_B(op)], (bt_Type*)BT_AS_OBJECT(stack[BT_GET_C(op)])) ? BT_VALUE_TRUE : BT_VALUE_FALSE; NEXT;
@@ -1075,7 +1089,7 @@ static void call(bt_Context* context, bt_Thread* thread, bt_Module* module, bt_O
 
 		CASE(CALL):
 			if (thread->depth >= BT_CALLSTACK_SIZE - 1) {
-				bt_runtime_error(thread, "Stack overflow!", ip);
+				bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Stack overflow!"), ip);
 			}
 
 			obj2 = (bt_Object*)(uint64_t)thread->top;
@@ -1086,14 +1100,14 @@ static void call(bt_Context* context, bt_Thread* thread, bt_Module* module, bt_O
 
 			switch (BT_OBJECT_GET_TYPE(obj)) {
 			case BT_OBJECT_TYPE_FN:
-				if (thread->top + ((bt_Fn*)obj)->stack_size >= BT_STACK_SIZE) bt_runtime_error(thread, "Value stack overflow!", ip);
+				if (thread->top + ((bt_Fn*)obj)->stack_size >= BT_STACK_SIZE) bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Value stack overflow!"), ip);
 				thread->callstack[thread->depth++] = BT_MAKE_STACKFRAME(obj, ((bt_Fn*)obj)->stack_size, 0);
 				call(context, thread, ((bt_Fn*)obj)->module, ((bt_Fn*)obj)->instructions.elements, ((bt_Fn*)obj)->constants.elements, BT_GET_A(op) - (BT_GET_B(op) + 1));
 			break;
 			case BT_OBJECT_TYPE_CLOSURE:
 				switch (BT_OBJECT_GET_TYPE(((bt_Closure*)obj)->fn)) {
 				case BT_OBJECT_TYPE_FN:
-					if (thread->top + ((bt_Closure*)obj)->fn->stack_size >= BT_STACK_SIZE) bt_runtime_error(thread, "Value stack overflow!", ip);
+					if (thread->top + ((bt_Closure*)obj)->fn->stack_size >= BT_STACK_SIZE) bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Value stack overflow!"), ip);
 					thread->callstack[thread->depth++] = BT_MAKE_STACKFRAME(obj, ((bt_Closure*)obj)->fn->stack_size, 0);
 					call(context, thread, ((bt_Closure*)obj)->fn->module, ((bt_Closure*)obj)->fn->instructions.elements, ((bt_Closure*)obj)->fn->constants.elements, BT_GET_A(op) - (BT_GET_B(op) + 1));
 					break;
@@ -1107,7 +1121,7 @@ static void call(bt_Context* context, bt_Thread* thread, bt_Module* module, bt_O
 					((bt_NativeFn*)((bt_Closure*)obj)->fn)->fn(context, thread);
 					thread->native_depth--;
 				break;
-				default: bt_runtime_error(thread, "Closure contained unsupported callable type.", ip);
+				default: bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Closure contained unsupported callable type."), ip);
 				}
 			break;
 			case BT_OBJECT_TYPE_NATIVE_FN:
@@ -1120,7 +1134,7 @@ static void call(bt_Context* context, bt_Thread* thread, bt_Module* module, bt_O
 				((bt_NativeFn*)obj)->fn(context, thread);
 				thread->native_depth--;
 			break;
-			default: bt_runtime_error(thread, "Unsupported callable type.", ip);
+			default: bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Unsupported callable type."), ip);
 			}
 
 			thread->depth--;
@@ -1129,7 +1143,7 @@ static void call(bt_Context* context, bt_Thread* thread, bt_Module* module, bt_O
 
 		CASE(REC_CALL):
 			if (thread->depth >= BT_CALLSTACK_SIZE - 1) {
-				bt_runtime_error(thread, "Stack overflow!", ip);
+				bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Stack overflow!"), ip);
 			}
 
 		obj2 = (bt_Object*)(uint64_t)thread->top;
@@ -1140,21 +1154,21 @@ static void call(bt_Context* context, bt_Thread* thread, bt_Module* module, bt_O
 
 		switch (BT_OBJECT_GET_TYPE(obj)) {
 		case BT_OBJECT_TYPE_FN:
-			if (thread->top + ((bt_Fn*)obj)->stack_size >= BT_STACK_SIZE) bt_runtime_error(thread, "Value stack overflow!", ip);
+			if (thread->top + ((bt_Fn*)obj)->stack_size >= BT_STACK_SIZE) bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Value stack overflow!"), ip);
 			thread->callstack[thread->depth++] = BT_MAKE_STACKFRAME(obj, ((bt_Fn*)obj)->stack_size, 0);
 			call(context, thread, ((bt_Fn*)obj)->module, ((bt_Fn*)obj)->instructions.elements, ((bt_Fn*)obj)->constants.elements, BT_GET_A(op) - (BT_GET_B(op)));
 			break;
 		case BT_OBJECT_TYPE_CLOSURE:
 			switch (BT_OBJECT_GET_TYPE(((bt_Closure*)obj)->fn)) {
 			case BT_OBJECT_TYPE_FN:
-				if (thread->top + ((bt_Closure*)obj)->fn->stack_size >= BT_STACK_SIZE) bt_runtime_error(thread, "Value stack overflow!", ip);
+				if (thread->top + ((bt_Closure*)obj)->fn->stack_size >= BT_STACK_SIZE) bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Value stack overflow!"), ip);
 				thread->callstack[thread->depth++] = BT_MAKE_STACKFRAME(obj, ((bt_Closure*)obj)->fn->stack_size, 0);
 				call(context, thread, ((bt_Closure*)obj)->fn->module, ((bt_Closure*)obj)->fn->instructions.elements, ((bt_Closure*)obj)->fn->constants.elements, BT_GET_A(op) - (BT_GET_B(op)));
 				break;
-			default: bt_runtime_error(thread, "Closure contained unsupported callable type.", ip);
+			default: bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Closure contained unsupported callable type."), ip);
 			}
 			break;
-		default: bt_runtime_error(thread, "Unsupported callable type.", ip);
+		default: bt_runtime_error(thread, BT_VALUE_CSTRING(thread->context, "Unsupported callable type."), ip);
 		}
 
 		thread->depth--;

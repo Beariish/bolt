@@ -53,7 +53,9 @@ static void btstd_remove_reference(bt_Context* ctx, bt_Thread* thread)
 
 static void btstd_push_root(bt_Context* ctx, bt_Thread* thread)
 {
-	if (!BT_IS_OBJECT(bt_arg(thread, 0))) bt_runtime_error(thread, "Can't push non-reference object as root!", NULL);
+	if (!BT_IS_OBJECT(bt_arg(thread, 0))) {
+	    bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "Can't push non-reference object as root!"), NULL);
+    }
 
 	bt_Object* arg = BT_AS_OBJECT(bt_arg(thread, 0));
 	bt_push_root(ctx, arg);
@@ -87,13 +89,13 @@ static void btstd_get_enum_name(bt_Context* ctx, bt_Thread* thread)
 	bt_Value value = bt_arg(thread, 1);
 
 	if (enum_->category != BT_TYPE_CATEGORY_ENUM) {
-		bt_runtime_error(thread, "meta.get_enum_name: Type provided was not enum!", NULL);
+		bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "meta.get_enum_name: Type provided was not enum!"), NULL);
 	}
 
 	bt_Value result = bt_enum_contains(ctx, enum_, value);
 
 	if (result == BT_VALUE_NULL) {
-		bt_runtime_error(thread, "meta.get_enum_name: enum did not contain provided option", NULL);
+		bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "meta.get_enum_name: enum did not contain provided option"), NULL);
 	}
 
 	bt_return(thread, result);
@@ -109,7 +111,9 @@ static void btstd_add_module_path(bt_Context* ctx, bt_Thread* thread)
 static void btstd_get_union_size(bt_Context* ctx, bt_Thread* thread)
 {
 	bt_Type* u = bt_type_dealias((bt_Type*)BT_AS_OBJECT(bt_arg(thread, 0)));
-	if (u->category != BT_TYPE_CATEGORY_UNION) bt_runtime_error(thread, "Non-union type passed to function!", NULL);
+	if (u->category != BT_TYPE_CATEGORY_UNION) {
+	    bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "Non-union type passed to function!"), NULL);
+    }
 
 	bt_return(thread, BT_VALUE_NUMBER(u->as.selector.types.length));
 }
@@ -118,8 +122,12 @@ static void btstd_get_union_entry(bt_Context* ctx, bt_Thread* thread)
 {
 	bt_Type* u = bt_type_dealias((bt_Type*)BT_AS_OBJECT(bt_arg(thread, 0)));
 	bt_number idx = BT_AS_NUMBER(bt_arg(thread, 1));
-	if (u->category != BT_TYPE_CATEGORY_UNION) bt_runtime_error(thread, "Non-union type passed to function!", NULL);
-	if (idx < 0 || idx >= u->as.selector.types.length) bt_runtime_error(thread, "Union index out of bounds!", NULL);
+	if (u->category != BT_TYPE_CATEGORY_UNION) {
+	    bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "Non-union type passed to function!"), NULL);
+    }
+	if (idx < 0 || idx >= u->as.selector.types.length) {
+	    bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "Union index out of bounds!"), NULL);
+    }
 
 	bt_return(thread, BT_VALUE_OBJECT(u->as.selector.types.elements[(uint64_t)idx]));
 }
@@ -201,8 +209,11 @@ static bt_String* btstd_safe_error_string;
 static bt_Context* btstd_safe_error_ctx;
 #define BTSTD_ERROR_LEN 1024
 
-static void btstd_safe_error(bt_ErrorType type, const char* module, const char* message, uint16_t line, uint16_t col)
+static void btstd_safe_error(bt_Context *ctx, bt_ErrorType type, const char* module, bt_Value error, uint16_t line, uint16_t col)
 {
+    bt_String *as_str = bt_to_string(ctx, error);
+    const char *message = BT_STRING_STR(as_str);
+
 	if (btstd_safe_error_string == NULL) {
 		btstd_safe_error_string = bt_make_string_empty(btstd_safe_error_ctx, 0);
 		bt_add_ref(btstd_safe_error_ctx, (bt_Object*)btstd_safe_error_string);
@@ -224,7 +235,7 @@ static void btstd_try_compile(bt_Context* ctx, bt_Thread* thread)
 	bt_String* module_name = (bt_String*)bt_object(mod_val);
 
 	if (btstd_safe_error_ctx) {
-		bt_runtime_error(thread, "Nested try_compile detected - not allowed!", 0);
+		bt_runtime_error(thread, boltstd_make_error(ctx, "Nested try_compile detected - not allowed!"), 0);
 		bt_return(thread, boltstd_make_error(ctx, "Nested try_compile detected - not allowed!"));
 		return;
 	}

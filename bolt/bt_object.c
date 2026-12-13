@@ -163,7 +163,10 @@ bt_String* bt_make_string_hashed_len_escape(bt_Context* ctx, const char* str, ui
             case 'r':  strbuf[idx++] = '\r'; break;
             case '"':  strbuf[idx++] = '"';  break;
             case '\\': strbuf[idx++] = '\\'; break;
-            default: bt_runtime_error(ctx->current_thread, "Unhandled escape character in string!", NULL);
+            default:
+                bt_runtime_error(ctx->current_thread,
+                     BT_VALUE_CSTRING(ctx, "Unhandled escape character in string!"),
+                     NULL);
             }
         }
         else {
@@ -409,14 +412,22 @@ uint64_t bt_array_length(bt_Array* arr)
 
 bt_bool bt_array_set(bt_Context* ctx, bt_Array* arr, uint64_t index, bt_Value value)
 {
-    if (index >= arr->length) bt_runtime_error(ctx->current_thread, "Array index out of bounds!", NULL);
+    if (index >= arr->length) {
+        bt_runtime_error(ctx->current_thread,
+                BT_VALUE_CSTRING(ctx, "Array index out of bounds!"),
+                NULL);
+    }
     arr->items[index] = value;
     return BT_TRUE;
 }
 
 bt_Value bt_array_get(bt_Context* ctx, bt_Array* arr, uint64_t index)
 {
-    if (index >= arr->length) bt_runtime_error(ctx->current_thread, "Array index out of bounds!", NULL);
+    if (index >= arr->length) {
+        bt_runtime_error(ctx->current_thread,
+                BT_VALUE_CSTRING(ctx, "Array index out of bounds!"),
+                NULL);
+    }
     return arr->items[index];
 }
 
@@ -607,7 +618,9 @@ bt_Value bt_get(bt_Context* ctx, bt_Object* obj, bt_Value key)
             bt_Value proto = bt_table_get(ctx->types.array->prototype_values, key);
             if (proto != BT_VALUE_NULL) return proto;
             
-            bt_runtime_error(ctx->current_thread, "Attempted to index array with non-number!", NULL);
+            bt_runtime_error(ctx->current_thread,
+                    BT_VALUE_CSTRING(ctx, "Attempted to index array with non-number!"),
+                    NULL);
         }
 
         return bt_array_get(ctx, (bt_Array*)obj, (uint64_t)BT_AS_NUMBER(key));
@@ -630,7 +643,9 @@ bt_Value bt_get(bt_Context* ctx, bt_Object* obj, bt_Value key)
         return bt_table_get(ctx->types.string->prototype_values, key);
     default: {
         uint8_t type = BT_OBJECT_GET_TYPE(obj);
-        bt_runtime_error(ctx->current_thread, "Attempted to get field from fieldless type", NULL);
+        bt_runtime_error(ctx->current_thread,
+                BT_VALUE_CSTRING(ctx, "Attempted to get field from fieldless type"),
+                NULL);
     } break;
     }
 
@@ -644,7 +659,11 @@ void bt_set(bt_Context* ctx, bt_Object* obj, bt_Value key, bt_Value value)
         bt_table_set(ctx, (bt_Table*)obj, key, value);
         break;
     case BT_OBJECT_TYPE_ARRAY: {
-        if (!BT_IS_NUMBER(key)) bt_runtime_error(ctx->current_thread, "Attempted to index array with non-number!", NULL);
+        if (!BT_IS_NUMBER(key)) {
+            bt_runtime_error(ctx->current_thread,
+                    BT_VALUE_CSTRING(ctx, "Attempted to index array with non-number!"),
+                    NULL);
+        }
         bt_array_set(ctx, (bt_Array*)obj, (uint64_t)BT_AS_NUMBER(key), value);
     } break;
     case BT_OBJECT_TYPE_TYPE:
@@ -665,7 +684,10 @@ void bt_set(bt_Context* ctx, bt_Object* obj, bt_Value key, bt_Value value)
 
         assert(0 && "This should never be reached due to typechecking!");
     } break;
-    default: bt_runtime_error(ctx->current_thread, "Attempted to set field on fieldless type", NULL);
+    default:
+        bt_runtime_error(ctx->current_thread,
+                BT_VALUE_CSTRING(ctx, "Attempted to set field on fieldless type"),
+                NULL);
     }
 }
 

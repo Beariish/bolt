@@ -39,7 +39,7 @@ typedef enum {
 	BT_ERROR_RUNTIME,
 } bt_ErrorType;
 
-typedef void (*bt_ErrorFunc)(bt_ErrorType type, const char* module, const char* message, uint16_t line, uint16_t col);
+typedef void (*bt_ErrorFunc)(bt_Context* ctx, bt_ErrorType type, const char* module, bt_Value error, uint16_t line, uint16_t col);
 
 // 6b callable ptr, 1b size, 1b user_top
 typedef uint64_t bt_StackFrame;
@@ -169,7 +169,7 @@ typedef struct bt_Thread {
 	bt_NativeFrame native_stack[BT_CALLSTACK_SIZE];
 	uint32_t native_depth;
 
-	bt_String* last_error;
+	bt_Value last_error;
 	jmp_buf error_loc;
 
 	bt_Context* context;
@@ -204,8 +204,8 @@ BOLT_API bt_bool bt_execute_on_thread(bt_Context* context, bt_Thread* thread, bt
 /** Execute the callable on a specific thread, passing along a list of arguments if it takes any. Returns whether an error was encountered */
 BOLT_API bt_bool bt_execute_with_args(bt_Context* context, bt_Thread* thread, bt_Callable* callable, bt_Value* args, uint8_t argc);
 
-/** Raise a runtime error and halt execution of the thread, passing along a message. If `ip` is not NULL, it's used to look up debug locations */
-BOLT_API void bt_runtime_error(bt_Thread* thread, const char* message, bt_Op* ip);
+/** Raise a runtime error and halt execution of the thread, passing along an error value. If `ip` is not NULL, it's used to look up debug locations */
+BOLT_API void bt_runtime_error(bt_Thread* thread, bt_Value error, bt_Op* ip);
 
 /** Pushes a value to the top of the thread's value stack */
 BOLT_API void bt_push(bt_Thread* thread, bt_Value value);

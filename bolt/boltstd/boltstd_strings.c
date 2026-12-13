@@ -19,8 +19,12 @@ static void bt_str_substring(bt_Context* ctx, bt_Thread* thread)
 	uint32_t start = (uint32_t)BT_AS_NUMBER(bt_arg(thread, 1));
 	uint32_t length = (uint32_t)BT_AS_NUMBER(bt_arg(thread, 2));
 
-	if (start < 0 || start > str->len) bt_runtime_error(thread, "Attempted to substring outside of bounds!", NULL);
-	if (length <= 0 || start + length > str->len) bt_runtime_error(thread, "Invalid size for substring!", NULL);
+	if (start < 0 || start > str->len) {
+	    bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "Attempted to substring outside of bounds!"), NULL);
+    }
+	if (length <= 0 || start + length > str->len) {
+	    bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "Invalid size for substring!"), NULL);
+    }
 
 	bt_String* substring = bt_make_string_len(ctx, BT_STRING_STR(str) + start, length);
 	bt_return(thread, BT_VALUE_OBJECT(substring));
@@ -31,7 +35,9 @@ static void bt_str_remainder(bt_Context* ctx, bt_Thread* thread)
 	bt_String* str = (bt_String*)BT_AS_OBJECT(bt_arg(thread, 0));
 	uint32_t start = (uint32_t)BT_AS_NUMBER(bt_arg(thread, 1));
 
-	if (start < 0 || start > str->len) bt_runtime_error(thread, "Attempted to substring outside of bounds!", NULL);
+	if (start < 0 || start > str->len) {
+	    bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "Attempted to substring outside of bounds!"), NULL);
+    }
 
 	bt_String* substring = bt_make_string_len(ctx, BT_STRING_STR(str) + start, str->len - start);
 	bt_return(thread, BT_VALUE_OBJECT(substring));
@@ -227,7 +233,7 @@ static void bt_string_replace(bt_Context* ctx, bt_Thread* thread)
 	char* with = BT_STRING_STR(with_str);
 
 	size_t len_rep = strlen(rep);
-	if (len_rep == 0) bt_runtime_error(thread, "Replacement string cannot be empty!", NULL); // empty rep causes infinite loop during count
+	if (len_rep == 0) bt_runtime_error(thread, BT_VALUE_CSTRING(ctx, "Replacement string cannot be empty!"), NULL); // empty rep causes infinite loop during count
 	size_t len_with = strlen(with);
 
 	char* tmp;

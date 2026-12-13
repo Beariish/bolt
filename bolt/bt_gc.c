@@ -21,7 +21,9 @@ void* bt_gc_alloc(bt_Context* ctx, size_t size)
 void* bt_gc_realloc(bt_Context* ctx, void* ptr, size_t old_size, size_t new_size)
 {
 	if (old_size > ctx->gc.bytes_allocated) {
-		bt_runtime_error(ctx->current_thread, "Attempted to realloc more bytes than GC is tracking!", 0);
+		bt_runtime_error(ctx->current_thread,
+		        BT_VALUE_CSTRING(ctx, "Attempted to realloc more bytes than GC is tracking!"),
+		        NULL);
 		return NULL;
 	}
 
@@ -35,7 +37,9 @@ void* bt_gc_realloc(bt_Context* ctx, void* ptr, size_t old_size, size_t new_size
 void bt_gc_free(bt_Context* ctx, void* ptr, size_t size)
 {
 	if (size > ctx->gc.bytes_allocated) {
-		bt_runtime_error(ctx->current_thread, "Attempted to free more bytes than GC is tracking!", 0);
+		bt_runtime_error(ctx->current_thread,
+		        BT_VALUE_CSTRING(ctx, "Attempted to free more bytes than GC is tracking!"),
+		        NULL);
 		return;
 	}
 
@@ -524,6 +528,8 @@ BOLT_API void bt_gc_unpause(bt_Context* ctx)
 	if (ctx->gc.pause_count > 0) {
 		ctx->gc.pause_count -= 1;
 	} else {
-		bt_runtime_error(ctx->current_thread, "GC unpause requested with zero pending pauses!", 0);
+		bt_runtime_error(ctx->current_thread,
+		        BT_VALUE_CSTRING(ctx, "GC unpause requested with zero pending pauses!"),
+		        NULL);
 	}
 }
